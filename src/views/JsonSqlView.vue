@@ -724,18 +724,28 @@ function writeRichClipboard(html: string, plain: string, okMsg: string): boolean
   return true
 }
 
-/** Alpha.15: 「复制结果」默认指向 Jira — 只写纯文本 ```lang 围栏，不带
- *  text/html。Jira 编辑器粘贴时优先取 HTML，<pre> 会被转成它自己的无语言
- *  代码块、行内颜色被清掉；只有纯文本围栏，Jira Cloud 粘贴转换才会建成带
- *  语言的代码块、由 Jira 自己上色。带颜色的富文本复制走「复制 Markdown」。 */
+/** Alpha.16: 「复制结果」恢复 alpha.14 的写法 —— 同时写 text/html
+ *  （<pre><code> 内联 style 的富文本）+ text/plain 原样 JSON（不带围栏）。
+ *  回归经过：alpha.15 把它改成只写纯文本 ```lang 围栏，指望 Jira Cloud 粘贴
+ *  转换自动建成代码块；但用户那边的 Jira 不转换围栏，```json 这一行就原样
+ *  留在了代码前面（用户 2026-12-08 反馈）。alpha.15 之前就是这条富文本路：
+ *  Jira 粘贴时取 HTML、把 <pre> 转成它自己的代码块，无多余行；粘 Notion /
+ *  微信 / Word 保留颜色；粘纯文本处是原样 JSON。不要再把围栏纯文本当默认。 */
 function copyFormatted(): void {
   if (!lastFormatted.value) {
     push('没有可复制的内容，先格式化一次')
     return
   }
+  // JSON and SQL output carry highlighting; everything else is plain text.
+  if (outputMode.value !== 'json' && !(outputMode.value === 'text' && currentLang.value === 'sql')) {
+    copyText(lastFormatted.value)
+    return
+  }
   const lang = fenceLang()
-  const fenced = '```' + lang + '\n' + lastFormatted.value + '\n```'
-  copyText(fenced, `已复制（Jira 代码块）：粘贴后在代码块里选 ${lang} 语言上色`)
+  const richHtml = buildRichHtml()
+  if (!richHtml || !writeRichClipboard(richHtml, lastFormatted.value, `已复制：粘到 Jira 是代码块，选 ${lang} 语言上色`)) {
+    copyText(lastFormatted.value)
+  }
 }
 
 function fenceLang(): string {
@@ -1704,7 +1714,7 @@ onUnmounted((): void => {
             v-if="lastFormatted"
             type="button"
             aria-label="复制结果"
-            title="复制结果（Jira 代码块，纯文本）"
+            title="复制结果（带颜色）：粘到 Jira 是代码块，选语言上色；粘到 Notion / Word 保留颜色"
             class="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-sm font-medium transition-all hover:bg-accent active:scale-95"
             @click="copyFormatted"
           >

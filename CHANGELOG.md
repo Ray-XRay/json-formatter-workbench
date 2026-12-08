@@ -2,6 +2,16 @@
 
 MyWorkbench 2.0 的版本记录。2.0 与 1.x（`json-formatter-workbench` 仓库 main / vue 分支）是不同的技术栈与代码库，版本号从 2.0.0-alpha 起步。
 
+## [2.0.0-alpha.16] - 2026-12-08
+
+「复制结果」粘到 Jira 前面多一行 ```json（用户 2026-12-08 反馈）：
+
+- **根因（已核实，是 alpha.15 的回归）**：alpha.15 把「复制结果」改成只写纯文本 ```json 围栏，指望 Jira Cloud 粘贴转换自动建成代码块；但用户那边的 Jira 不转换围栏，```json 这一行就原样留在了代码前面。alpha.15 之前「复制结果」写的是富文本 HTML（<pre><code> 内联 style）+ 纯文本原样 JSON（不带围栏），Jira 粘贴时取 HTML、把 <pre> 转成它自己的代码块，所以从来没有多余行——用户说的“以前都可以”就是这条路。另核实：多家独立来源（Atlassian 社区、Markdown 转 Jira 指南）都确认 Markdown 围栏在很多 Jira 表面上不会被转换、反引号会原样留下来；围栏是否转换取决于 Jira 的版本与粘贴表面，Jira Cloud 网页版粘贴转换在 2026-11-24 的第三方实测里 12/12 个代码块都转成了，但用户那边显然不是这条路——以用户实测为准，不再赌围栏转换。
+- **修复（恢复 alpha.14 的写法）**：「复制结果」按钮与 Ctrl+Alt+C 改回同时写 text/html（<pre><code> 内联 style 的富文本）+ text/plain 原样 JSON（不带围栏）；非 JSON/SQL 输出仍只写纯文本原样。粘到 Jira 时 Jira 取 HTML 转成自己的代码块、无多余行，再在代码块里选 JSON 语言上色；粘到 Notion / 微信 / Word 保留颜色；粘到纯文本处是原样 JSON。已用无头浏览器核对剪贴板内容与 alpha.14 的 copyFormatted 实现逐项一致（text/html 与 text/plain 两路、原样 JSON 无围栏、失败回落纯文本）。
+- **提示如实改回**：Toast 改成“已复制：粘到 Jira 是代码块，选 json 语言上色”；按钮 title 与快捷键名改回“复制结果（带颜色）”的说法，不再提围栏。富文本写失败回落纯文本时仍如实提示（alpha.13 的修法不动）。
+- **「复制 Markdown」不动**：仍是富文本 HTML + 围栏纯文本，给 Notion / Word 用；它的悬停提示“要粘到 Jira 请用「复制结果」”仍成立。
+- **已知缺口/偏差**：真机 iPhone Safari 未验；用户那边 Jira 具体是哪个版本/粘贴表面（网页版、手机 App、Data Center）未确认——HTML 路径是用户亲口确认“以前都可以”的那条路，围栏在用户 Jira 上不转换的原因仍待用户确认表面后才能定论；Jira 粘 HTML <pre> 转代码块的行为除用户实测外，另有 ProseMirror 编辑器解析 <pre> 为代码块的通用机制与 VS Code 带颜色复制粘进 Jira 成块的社区记录佐证，未在用户 Jira 上逐条复核。
+
 ## [2.0.0-alpha.15] - 2026-11-25
 
 JSON 树形搜索整体重做 + 复制结果默认指向 Jira（用户 2026-11-25 确认的产品方案：alpha.13、alpha.14 两轮改完搜索仍不好用，根子是搜索一直是筛选器模型——先藏起不匹配、再靠开关切回来，理解成本高、切换入口藏得深）：
